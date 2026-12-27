@@ -320,7 +320,6 @@
         const categoryTitle = document.getElementById('current-category-title');
         const categoryListElement = document.getElementById('category-list');
         const resultsCounter = document.getElementById('results-counter');
-        const cepInfoCard = document.getElementById('cep-info-card');
 
         // CATEGORIAS
         const categoryConfig = {
@@ -391,8 +390,6 @@
 
         // EXIBIR DOCUMENTOS
         function renderFiles() {
-            cepInfoCard.classList.toggle('hidden', currentCategory !== 'cep');
-
             const filteredFiles = filesData.filter(file => {
                 const matchesCategory = currentCategory === 'all' || file.category === currentCategory;
                 const search = currentSearchTerm.toLowerCase();
@@ -408,7 +405,7 @@
             if (!filteredFiles.length) {
                 container.innerHTML = '';
                 container.className = '';
-                emptyState.classList.toggle('hidden', currentCategory === 'cep');
+                emptyState.classList.remove('hidden');
                 return;
             }
 
