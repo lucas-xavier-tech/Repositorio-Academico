@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repositório Acadêmico - Demonstração</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- PapaParse (utilizado na integração real com Google Sheets CSV) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        primary: '#0f172a',
+                        primaryHover: '#1e293b',
+                        secondary: '#38bdf8',
+                        surface: '#f8fafc'
+                    },
+                    boxShadow: {
+                        card: '0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03)',
+                        'card-hover': '0 10px 15px -3px rgba(0,0,0,0.08)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .card-transition { transition: all 0.3s ease; }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .preserve-lines { white-space: pre-line; }
+    </style>
+</head>
+
+<body class="bg-surface text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- AVISO DE MODO DEMONSTRAÇÃO -->
+    <div class="bg-sky-50 border-b border-sky-200 text-sky-900 text-xs sm:text-sm">
+        <div class="max-w-7xl mx-auto px-4 py-2.5 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+            <p>
+                <i class="fa-solid fa-circle-info text-sky-600 mr-1.5"></i>
+                <strong>Modo Demonstração:</strong> por motivos de privacidade, a planilha real do Google Sheets foi substituída por dados fictícios.
+            </p>
+            <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 font-semibold text-xs border border-sky-200 shrink-0">
+                Portfólio • Lucas Xavier
+            </span>
+        </div>
+    </div>
+
+    <!-- CABEÇALHO -->
+    <header class="bg-primary text-white border-b border-slate-800 relative">
+        <div class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+
+                <div class="flex items-center">
+                    <div class="bg-white/10 p-3 rounded-xl mr-4">
+                        <i class="fa-solid fa-graduation-cap text-3xl text-secondary"></i>
+                    </div>
+
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
+                            Repositório Acadêmico
+                        </h1>
+
+                        <p class="text-sm sm:text-base text-slate-300 font-light">
+                            Mestrado Profissional em Ensino de Ciências e Matemática
+                        </p>
+                    </div>
+                </div>
+
+                <!-- PESQUISA -->
+                <div class="w-full md:w-96 relative">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <i class="fa-solid fa-search text-slate-400"></i>
+                    </div>
+
+                    <input
+                        type="text"
+                        id="searchInput"
+                        class="block w-full pl-11 pr-4 py-3 border border-slate-700 rounded-xl bg-slate-800/50 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-secondary"
+                        placeholder="Buscar documentos, diretrizes, autores..."
+                    >
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
+
+        <div class="flex flex-col lg:flex-row gap-8">
+
+            <!-- MENU DE CATEGORIAS -->
+            <aside class="w-full lg:w-1/4 lg:shrink-0">
+                <div class="bg-white rounded-2xl shadow-card border border-slate-100 p-6 sticky top-6">
+
+                    <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 pb-3 border-b">
+                        Navegação
+                    </h2>
+
+                    <ul class="space-y-1.5" id="category-list"></ul>
+
+                </div>
+            </aside>
+
+            <!-- DOCUMENTOS -->
+            <section class="w-full lg:w-3/4">
+
+                <!-- BARRA DE FERRAMENTAS -->
+                <div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 rounded-2xl shadow-card border border-slate-100">
+
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800" id="current-category-title">
+                            Todos os Arquivos
+                        </h2>
+
+                        <p class="text-sm text-slate-500 mt-1" id="results-counter">
+                            Carregando...
+                        </p>
+                    </div>
+
+                    <!-- VISUALIZAÇÃO -->
+                    <div class="flex bg-slate-100 p-1 rounded-lg border">
+
+                        <button
+                            id="view-grid"
+                            class="px-3 py-1.5 rounded-md bg-white text-primary shadow-sm font-medium text-sm flex items-center gap-2"
+                            title="Grade"
+                        >
+                            <i class="fa-solid fa-border-all"></i>
+                            <span class="hidden sm:inline">Grade</span>
+                        </button>
+
+                        <button
+                            id="view-list"
+                            class="px-3 py-1.5 rounded-md text-slate-500 font-medium text-sm flex items-center gap-2"
+                            title="Lista"
+                        >
+                            <i class="fa-solid fa-list-ul"></i>
+                            <span class="hidden sm:inline">Lista</span>
+                        </button>
+
+                    </div>
+                </div>
+
+                <!-- INFORMAÇÕES DO COMITÊ DE ÉTICA CEP (DADOS ILUSTRATIVOS) -->
+                <div
+                    id="cep-info-card"
+                    class="hidden bg-white rounded-2xl shadow-card border border-slate-100 overflow-hidden mb-6"
+                >
+
+                    <div class="h-2 bg-secondary"></div>
+
+                    <div class="p-6 sm:p-8">
+
+                        <div class="flex flex-col sm:flex-row items-start gap-5 mb-6">
+
+                            <div class="w-14 h-14 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-scale-balanced text-2xl text-sky-600"></i>
+                            </div>
+
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-sky-600 mb-2">
+                                    Ciência, ética e respeito à vida
+                                </p>
+
+                                <h2 class="text-xl sm:text-2xl font-bold text-slate-800">
+                                    Comitê de Ética em Pesquisa (CEP)
+                                </h2>
+
+                                <p class="text-sm text-slate-500 mt-1">
+                                    Universidade (Exemplo Demonstrativo)
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-5">
+
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                Secretaria
+                            </p>
+
+                            <h3 class="text-lg font-bold text-slate-800 mb-5">
+                                Contato da Secretaria (Ocultado na Demo)
+                            </h3>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+                                <!-- TELEFONE -->
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-lg bg-white flex items-center justify-center border flex-shrink-0">
+                                        <i class="fa-solid fa-phone text-sky-600"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-slate-500 font-semibold">Telefone</p>
+                                        <span class="font-semibold text-slate-800">(00) 0000-0000</span>
+                                    </div>
+                                </div>
+
+                                <!-- E-MAIL -->
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-10 h-10 rounded-lg bg-white flex items-center justify-center border flex-shrink-0">
+                                        <i class="fa-solid fa-envelope text-sky-600"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs text-slate-500 font-semibold">E-mail</p>
+                                        <span class="font-semibold text-sky-700 break-all">cep@exemplo.edu.br</span>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- ESTADO VAZIO -->
+                <div id="empty-state" class="hidden bg-white rounded-2xl shadow-card p-12 text-center border">
+
+                    <div class="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fa-solid fa-magnifying-glass text-3xl text-slate-300"></i>
+                    </div>
+
+                    <h3 class="text-lg font-semibold">
+                        Nenhum arquivo encontrado
+                    </h3>
+
+                    <p class="text-slate-500 mt-2">
+                        Não encontramos resultados para sua busca nesta categoria.
+                        Tente usar termos diferentes.
+                    </p>
+
+                </div>
+
+                <!-- CARDS DOS DOCUMENTOS -->
+                <div
+                    id="files-container"
+                    class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch"
+                ></div>
+
+            </section>
+        </div>
+
+        <!-- BIBLIOTECA (DADOS ILUSTRATIVOS) -->
+        <section class="mt-12">
+
+            <div class="bg-white rounded-2xl shadow-card border border-slate-100 overflow-hidden">
+
+                <div class="h-2 bg-secondary"></div>
+
+                <div class="p-6 sm:p-8">
+
+                    <div class="flex flex-col sm:flex-row gap-5 items-start">
+
+                        <div class="w-14 h-14 rounded-2xl bg-sky-50 border border-sky-100 flex items-center justify-center flex-shrink-0">
+                            <i class="fa-solid fa-book-open-reader text-2xl text-sky-600"></i>
+                        </div>
+
+                        <div class="flex-1">
+
+                            <p class="text-xs font-bold uppercase tracking-wider text-sky-600 mb-2">
+                                Atendimento e serviços
+                            </p>
+
+                            <h2 class="text-xl sm:text-2xl font-bold text-slate-800 mb-2">
+                                Biblioteca — Atendimento Acadêmico
+                            </h2>
+
+                            <p class="text-slate-600 leading-relaxed mb-4">
+                                Para solicitar a <strong>ficha catalográfica da dissertação</strong>,
+                                entre em contato com a biblioteca pelos endereços de e-mail institucionais
+                                informados abaixo.
+                            </p>
+
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
+                                    E-mails de exemplo (dados originais ocultados)
+                                </p>
+                                <div class="flex flex-col gap-3">
+                                    <span class="inline-flex items-center gap-2 text-base sm:text-lg font-semibold text-sky-700 break-all">
+                                        <i class="fa-solid fa-envelope"></i>
+                                        biblioteca@exemplo.edu.br
+                                    </span>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL DE VÍDEO -->
+    <div
+        id="video-modal"
+        class="fixed inset-0 z-50 hidden bg-slate-900/90 backdrop-blur-sm items-center justify-center p-4 opacity-0 transition-opacity"
+    >
+
+        <div
+            id="video-modal-content"
+            class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl overflow-hidden relative scale-95 transition-transform duration-300"
+        >
+
+            <div class="flex justify-between items-center p-4 border-b">
+
+                <h3 id="video-modal-title" class="text-lg font-semibold flex items-center gap-3">
+                    <i class="fa-brands fa-youtube text-red-600 text-xl"></i>
+                    <span>Assistir Vídeo</span>
+                </h3>
+
+                <button
+                    id="close-video-modal"
+                    class="text-slate-400 hover:text-red-500 rounded-full w-10 h-10 flex items-center justify-center absolute right-3 top-3"
+                >
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+
+            </div>
+
+            <div class="relative w-full bg-black" style="padding-top:56.25%">
+
+                <iframe
+                    id="youtube-iframe"
+                    class="absolute top-0 left-0 w-full h-full"
+                    src=""
+                    title="Vídeo do YouTube"
+                    frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                ></iframe>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- RODAPÉ -->
+    <footer class="bg-white border-t border-slate-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <p class="text-sm text-slate-500 font-medium text-center">
+                Repositório Acadêmico — Projeto Demonstrativo (Integração Google Sheets + PapaParse)
+            </p>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT -->
+    <script>
+
+        /**
+         * MODO DEMONSTRAÇÃO
+         * ----------------------------------------------------------------
+         * Por motivos de privacidade, o link real da planilha Google Sheets
+         * foi removido. Para conectar uma planilha própria publicada em CSV,
+         * altere USE_DEMO_DATA para false e informe o link em LINK_PLANILHA_CSV.
+         */
+        const USE_DEMO_DATA = true;
+        const LINK_PLANILHA_CSV = 'COLE_AQUI_O_LINK_CSV_PUBLICADO_DO_GOOGLE_SHEETS';
+
+        // Dados fictícios para demonstração no GitHub Pages
+        const DEMO_FILES = [
+            {
+                id: 1,
+                title: 'Calendário Acadêmico 2026',
+                category: 'documentos',
+                type: 'pdf',
+                description: 'Datas importantes de matrícula, entrega de relatórios semestrais, qualificação e defesas de dissertação.',
+                url: '#demo-calendario'
+            },
+            {
+                id: 2,
+                title: 'Modelo de Dissertação (ABNT)',
+                category: 'templates',
+                type: 'docx',
+                description: 'Template oficial pré-formatado com capa, folha de rosto, sumário automático e estilos conforme normas ABNT.',
+                url: '#demo-modelo-abnt'
+            },
+            {
+                id: 3,
+                title: 'Diretrizes para Qualificação e Defesa',
+                category: 'diretrizes',
+                type: 'pdf',
+                description: 'Guia completo com requisitos mínimos, composição de banca e prazos para agendamento da banca examinadora.',
+                url: '#demo-diretrizes'
+            },
+            {
+                id: 4,
+                title: 'Planilha de Controle de Créditos',
+                category: 'disciplinas',
+                type: 'xlsx',
+                description: 'Planilha para acompanhamento de disciplinas obrigatórias, optativas e atividades complementares cursadas.',
+                url: '#demo-planilha'
+            },
+            {
+                id: 5,
+                title: 'Template de Slides para Apresentação de Banca',
+                category: 'bancas',
+                type: 'pptx',
+                description: 'Modelo visual institucional em PowerPoint para apresentações de qualificação e defesa final.',
+                url: '#demo-slides'
+            },
+            {
+                id: 6,
+                title: 'Tutorial: Submissão na Plataforma Brasil',
+                category: 'cep',
+                type: 'youtube',
+                description: 'Vídeo explicativo passo a passo sobre como cadastrar projetos de pesquisa e anexar documentos obrigatórios.',
+                url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
+            }
+        ];
+
+        let filesData = [];
+        let currentCategory = 'all';
+        let currentSearchTerm = '';
+        let currentView = 'grid';
+
+        const container = document.getElementById('files-container');
+        const emptyState = document.getElementById('empty-state');
+        const categoryTitle = document.getElementById('current-category-title');
+        const categoryListElement = document.getElementById('category-list');
+        const resultsCounter = document.getElementById('results-counter');
+        const cepInfoCard = document.getElementById('cep-info-card');
+
+        // CATEGORIAS
+        const categoryConfig = {
+            disciplinas: { label: 'Disciplinas', icon: 'fa-book-bookmark' },
+            diretrizes: { label: 'Diretrizes', icon: 'fa-compass' },
+            templates: { label: 'Modelos e Templates', icon: 'fa-file-code' },
+            documentos: { label: 'Documentos', icon: 'fa-folder-open' },
+            cep: { label: 'CEP: Comitê de Ética', icon: 'fa-users-viewfinder' },
+            bancas: { label: 'Bancas e Avaliações', icon: 'fa-gavel' }
+        };
+
+        function formatCategoryName(name) {
+            if (!name) return 'Outros';
+            return name.split(' ').map(word =>
+                word.charAt(0).toUpperCase() + word.slice(1)
+            ).join(' ');
+        }
+
+        // ÍCONES DOS ARQUIVOS
+        function getFileIcon(type) {
+            switch ((type || '').toLowerCase()) {
+                case 'pdf':
+                    return { icon: 'fa-file-pdf', color: 'text-rose-500', bg: 'bg-rose-50', border: 'border-rose-100' };
+                case 'doc':
+                case 'docx':
+                    return { icon: 'fa-file-word', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-100' };
+                case 'xls':
+                case 'xlsx':
+                    return { icon: 'fa-file-excel', color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100' };
+                case 'ppt':
+                case 'pptx':
+                    return { icon: 'fa-file-powerpoint', color: 'text-amber-500', bg: 'bg-amber-50', border: 'border-amber-100' };
+                case 'jpg':
+                case 'png':
+                    return { icon: 'fa-file-image', color: 'text-purple-500', bg: 'bg-purple-50', border: 'border-purple-100' };
+                case 'video':
+                case 'youtube':
+                case 'mp4':
+                    return { icon: 'fa-youtube', color: 'text-red-600', bg: 'bg-red-50', border: 'border-red-100' };
+                default:
+                    return { icon: 'fa-file-lines', color: 'text-slate-500', bg: 'bg-slate-50', border: 'border-slate-200' };
+            }
+        }
+
+        // PROTEÇÃO DE TEXTO CONTRA XSS
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[char]);
+        }
+
+        // CARREGAMENTO VISUAL
+        function renderSkeletons() {
+            container.className = 'grid grid-cols-1 md:grid-cols-2 gap-6';
+            container.innerHTML = Array.from({ length: 4 }, () => `
+                <div class="bg-white rounded-2xl border p-6 shadow-sm animate-pulse">
+                    <div class="w-12 h-12 bg-slate-200 rounded-xl mb-5"></div>
+                    <div class="h-6 bg-slate-200 rounded w-3/4 mb-4"></div>
+                    <div class="h-4 bg-slate-200 rounded w-full mb-2"></div>
+                    <div class="h-4 bg-slate-200 rounded w-5/6"></div>
+                </div>
+            `).join('');
+        }
+
+        // EXIBIR DOCUMENTOS
+        function renderFiles() {
+            cepInfoCard.classList.toggle('hidden', currentCategory !== 'cep');
+
+            const filteredFiles = filesData.filter(file => {
+                const matchesCategory = currentCategory === 'all' || file.category === currentCategory;
+                const search = currentSearchTerm.toLowerCase();
+                const matchesSearch =
+                    file.title.toLowerCase().includes(search) ||
+                    file.description.toLowerCase().includes(search);
+                return matchesCategory && matchesSearch;
+            });
+
+            resultsCounter.textContent =
+                `Exibindo ${filteredFiles.length} ${filteredFiles.length === 1 ? 'documento' : 'documentos'}`;
+
+            if (!filteredFiles.length) {
+                container.innerHTML = '';
+                container.className = '';
+                emptyState.classList.toggle('hidden', currentCategory === 'cep');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            container.className = currentView === 'grid'
+                ? 'grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch'
+                : 'flex flex-col space-y-4';
+
+            container.innerHTML = filteredFiles.map(file => {
+                const style = getFileIcon(file.type);
+                const isVideo = ['video', 'youtube', 'mp4'].includes(file.type.toLowerCase());
+                const safeUrl = file.url.trim();
+                const isYouTube = isVideo && (safeUrl.includes('youtube.com') || safeUrl.includes('youtu.be'));
+                const isDemoLink = safeUrl.startsWith('#demo-');
+
+                const title = escapeHtml(file.title);
+                const description = escapeHtml(file.description || '');
+                const type = escapeHtml(file.type);
+
+                let action = '';
+                if (isYouTube) {
+                    action = `
+                        <button
+                            type="button"
+                            data-video-url="${escapeHtml(safeUrl)}"
+                            data-video-title="${title}"
+                            class="video-button inline-flex items-center justify-center px-4 py-2 text-sm font-semibold rounded-lg text-white bg-red-600 hover:bg-red-700 w-full sm:w-auto"
+                        >
+                            <i class="fa-brands fa-youtube mr-2"></i> Assistir
+                        </button>
+                    `;
+                } else if (isDemoLink) {
+                    action = `
+                        <span
+                            title="Link ilustrativo no modo demonstração"
+                            class="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold rounded-lg text-slate-600 bg-slate-100 border border-slate-200 w-full sm:w-auto cursor-default"
+                        >
+                            <i class="fa-solid fa-eye mr-2 text-slate-400"></i> Exemplo (Demo)
+                        </span>
+                    `;
+                } else {
+                    action = `
+                        <a
+                            href="${escapeHtml(safeUrl)}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold rounded-lg text-white bg-primary hover:bg-primaryHover w-full sm:w-auto"
+                        >
+                            <i class="fa-solid fa-arrow-up-right-from-square mr-2"></i> Acessar
+                        </a>
+                    `;
+                }
+
+                if (currentView === 'grid') {
+                    return `
+                        <article class="bg-white rounded-2xl shadow-card border border-slate-100 p-6 card-transition hover:shadow-card-hover flex flex-col h-full fade-in justify-between">
+                            <div>
+                                <div class="flex items-start justify-between mb-5 gap-4">
+                                    <div class="w-12 h-12 rounded-xl ${style.bg} ${style.border} border flex items-center justify-center">
+                                        <i class="fa-solid ${style.icon} text-2xl ${style.color}"></i>
+                                    </div>
+                                    <span class="text-xs font-bold text-slate-500 uppercase bg-slate-100 px-2.5 py-1 rounded-md">
+                                        ${type}
+                                    </span>
+                                </div>
+                                <h3 class="text-lg font-bold text-slate-800 leading-snug mb-3">${title}</h3>
+                                <p class="text-sm text-slate-600 leading-relaxed mb-6 preserve-lines">${description}</p>
+                            </div>
+                            <div class="pt-5 border-t border-slate-100 flex justify-end">${action}</div>
+                        </article>
+                    `;
+                }
+
+                return `
+                    <article class="bg-white rounded-2xl shadow-card border border-slate-100 p-5 flex flex-col sm:flex-row gap-5 fade-in">
+                        <div class="flex-grow min-w-0">
+                            <h3 class="text-base font-bold text-slate-800 mb-2">${title}</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed preserve-lines">${description}</p>
+                        </div>
+                        <div class="shrink-0 flex items-center justify-end">${action}</div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // EXIBIR CATEGORIAS
+        function renderCategories() {
+            let categories = [...new Set(filesData.map(file => file.category))];
+            const baseCategories = Object.keys(categoryConfig);
+
+            baseCategories.forEach(category => {
+                if (!categories.includes(category)) categories.push(category);
+            });
+
+            categories.sort((a, b) => {
+                const ia = baseCategories.indexOf(a);
+                const ib = baseCategories.indexOf(b);
+                if (ia !== -1 && ib !== -1) return ia - ib;
+                if (ia !== -1) return -1;
+                if (ib !== -1) return 1;
+                return a.localeCompare(b);
+            });
+
+            const allActive = currentCategory === 'all';
+            let html = `
+                <li>
+                    <button
+                        class="category-btn w-full text-left px-4 py-2.5 rounded-xl flex justify-between items-center ${allActive ? 'bg-slate-50 text-primary font-semibold border border-slate-200' : 'hover:bg-slate-50 text-slate-600 border border-transparent'}"
+                        data-category="all"
+                        data-name="Todos os Arquivos"
+                    >
+                        <span><i class="fa-solid fa-layer-group w-6 text-center"></i> Todos os Arquivos</span>
+                        <span class="text-xs py-0.5 px-2.5 rounded-full ${allActive ? 'bg-primary text-white' : 'bg-slate-100 text-slate-500'}">${filesData.length}</span>
+                    </button>
+                </li>
+                <li class="my-2 border-t border-slate-100"></li>
+            `;
+
+            categories.forEach(category => {
+                if (!category) return;
+                const config = categoryConfig[category] || { label: formatCategoryName(category), icon: 'fa-tag' };
+                const count = filesData.filter(file => file.category === category).length;
+                const active = currentCategory === category;
+
+                html += `
+                    <li>
+                        <button
+                            class="category-btn w-full text-left px-4 py-2.5 rounded-xl flex justify-between items-center ${active ? 'bg-slate-50 text-primary font-semibold border border-slate-200' : 'hover:bg-slate-50 text-slate-600 border border-transparent'}"
+                            data-category="${escapeHtml(category)}"
+                            data-name="${escapeHtml(config.label)}"
+                        >
+                            <span><i class="fa-solid ${config.icon} w-6 text-center"></i> ${escapeHtml(config.label)}</span>
+                            <span class="text-xs py-0.5 px-2.5 rounded-full ${active ? 'bg-primary text-white' : 'bg-slate-100 text-slate-500'}">${count}</span>
+                        </button>
+                    </li>
+                `;
+            });
+
+            categoryListElement.innerHTML = html;
+        }
+
+        // EVENTOS
+        categoryListElement.addEventListener('click', event => {
+            const button = event.target.closest('.category-btn');
+            if (!button) return;
+            currentCategory = button.dataset.category;
+            categoryTitle.textContent = button.dataset.name;
+            document.getElementById('searchInput').value = '';
+            currentSearchTerm = '';
+            renderCategories();
+            renderFiles();
+        });
+
+        document.getElementById('searchInput').addEventListener('input', event => {
+            currentSearchTerm = event.target.value;
+            renderFiles();
+        });
+
+        const btnGrid = document.getElementById('view-grid');
+        const btnList = document.getElementById('view-list');
+
+        function updateViewButtons() {
+            btnGrid.className = currentView === 'grid'
+                ? 'px-3 py-1.5 rounded-md bg-white text-primary shadow-sm font-medium text-sm flex items-center gap-2'
+                : 'px-3 py-1.5 rounded-md text-slate-500 hover:text-slate-700 font-medium text-sm flex items-center gap-2';
+
+            btnList.className = currentView === 'list'
+                ? 'px-3 py-1.5 rounded-md bg-white text-primary shadow-sm font-medium text-sm flex items-center gap-2'
+                : 'px-3 py-1.5 rounded-md text-slate-500 hover:text-slate-700 font-medium text-sm flex items-center gap-2';
+        }
+
+        btnGrid.addEventListener('click', () => { currentView = 'grid'; updateViewButtons(); renderFiles(); });
+        btnList.addEventListener('click', () => { currentView = 'list'; updateViewButtons(); renderFiles(); });
+
+        // INICIALIZAÇÃO: MODO DEMO OU GOOGLE SHEETS CSV REAL
+        function initApp() {
+            renderSkeletons();
+
+            if (USE_DEMO_DATA) {
+                resultsCounter.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-secondary"></i> Carregando demonstração...';
+                setTimeout(() => {
+                    filesData = [...DEMO_FILES];
+                    renderCategories();
+                    renderFiles();
+                }, 400);
+                return;
+            }
+
+            resultsCounter.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-secondary"></i> Sincronizando dados...';
+
+            Papa.parse(LINK_PLANILHA_CSV, {
+                download: true,
+                header: true,
+                complete: results => {
+                    filesData = results.data
+                        .filter(row => row.Titulo && row.Titulo.trim() !== '')
+                        .map((row, index) => {
+                            let category = row.Categoria ? row.Categoria.toLowerCase().trim() : 'outros';
+                            if (category === 'modelos e templates') category = 'templates';
+                            if (category === 'bancas e avaliações' || category === 'bancas e avaliacoes') category = 'bancas';
+                            if (category.includes('cep') || category.includes('ética') || category.includes('etica')) category = 'cep';
+
+                            return {
+                                id: index + 1,
+                                title: row.Titulo,
+                                category,
+                                type: row.Tipo ? row.Tipo.toLowerCase().trim() : 'pdf',
+                                description: row['Descrição'] || row.Descricao || '',
+                                url: row.Link || '#'
+                            };
+                        });
+
+                    renderCategories();
+                    renderFiles();
+                },
+                error: error => {
+                    console.error('Erro ao ler planilha:', error);
+                    container.innerHTML = `
+                        <div class="col-span-full bg-red-50 border border-red-100 rounded-2xl p-8 text-center text-red-600">
+                            <i class="fa-solid fa-triangle-exclamation text-4xl mb-4"></i>
+                            <h3 class="text-lg font-bold">Erro de conexão</h3>
+                            <p class="mt-2 text-sm">Não foi possível ler a planilha do Google. Verifique se ela está publicada corretamente.</p>
+                        </div>
+                    `;
+                    resultsCounter.textContent = 'Erro ao carregar';
+                }
+            });
+        }
+
+        // MODAL DE VÍDEOS DO YOUTUBE
+        const videoModal = document.getElementById('video-modal');
+        const videoModalContent = document.getElementById('video-modal-content');
+        const youtubeIframe = document.getElementById('youtube-iframe');
+        const closeVideoModalBtn = document.getElementById('close-video-modal');
+        const videoModalTitle = document.getElementById('video-modal-title');
+
+        function getYouTubeID(url) {
+            const match = url.match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/);
+            return match && match[2].length === 11 ? match[2] : null;
+        }
+
+        function openVideoModal(url, title) {
+            const videoId = getYouTubeID(url);
+            if (!videoId) { window.open(url, '_blank', 'noopener'); return; }
+
+            videoModalTitle.innerHTML = `<i class="fa-brands fa-youtube text-red-600 text-xl"></i><span class="truncate">${escapeHtml(title)}</span>`;
+            youtubeIframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+            videoModal.classList.remove('hidden');
+            videoModal.classList.add('flex');
+            setTimeout(() => {
+                videoModal.classList.remove('opacity-0');
+                videoModalContent.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeVideoModal() {
+            videoModal.classList.add('opacity-0');
+            videoModalContent.classList.add('scale-95');
+            setTimeout(() => {
+                videoModal.classList.add('hidden');
+                videoModal.classList.remove('flex');
+                youtubeIframe.src = '';
+            }, 300);
+        }
+
+        container.addEventListener('click', event => {
+            const button = event.target.closest('.video-button');
+            if (button) openVideoModal(button.dataset.videoUrl, button.dataset.videoTitle);
+        });
+
+        closeVideoModalBtn.addEventListener('click', closeVideoModal);
+        videoModal.addEventListener('click', event => { if (event.target === videoModal) closeVideoModal(); });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !videoModal.classList.contains('hidden')) closeVideoModal();
+        });
+
+        updateViewButtons();
+        initApp();
+    </script>
+</body>
+</html>
