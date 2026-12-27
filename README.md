@@ -27,11 +27,23 @@ Font Awesome
 ⚙️ Como conectar sua planilha
 
 Crie uma planilha no Google Sheets com os cabeçalhos na Linha 1:
-Titulo | Categoria | Tipo | Descrição | Link
+Titulo | Categoria | Tipo | Descrição | Link (sem acento em Titulo)
+
+Preencha os dados a partir da Linha 2:
+
+Titulo: Nome do documento ou vídeo.
+
+Categoria: disciplinas, diretrizes, templates, documentos, cep, bancas ou qualquer nome novo.
+
+Tipo: Exemplo: pdf, docx, xlsx, pptx, jpg, png, youtube ou mp4.
+
+Descrição: Resumo breve do arquivo.
+
+Link: URL do arquivo ou vídeo.
 
 Vá em Arquivo → Compartilhar → Publicar na web.
 
-Escolha o formato Valores separados por vírgula (.csv), clique em Publicar e copie o link.
+Escolha Valores separados por vírgula (.csv), clique em Publicar e copie o link.
 
 No arquivo index.html, cole a URL gerada em:
 
