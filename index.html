@@ -486,14 +486,15 @@
         }
 
         // EXIBIR CATEGORIAS
+        // - Sem planilha conectada: exibe as categorias padrão para visualização da interface.
+        // - Com planilha conectada: exibe apenas as categorias presentes na planilha (permitindo adicionar/remover por lá).
         function renderCategories() {
-            let categories = [...new Set(filesData.map(file => file.category))];
+            const hasSheet = Boolean(LINK_PLANILHA_CSV && LINK_PLANILHA_CSV.trim());
+            let categories = hasSheet
+                ? [...new Set(filesData.map(file => file.category).filter(Boolean))]
+                : Object.keys(categoryConfig);
+
             const baseCategories = Object.keys(categoryConfig);
-
-            baseCategories.forEach(category => {
-                if (!categories.includes(category)) categories.push(category);
-            });
-
             categories.sort((a, b) => {
                 const ia = baseCategories.indexOf(a);
                 const ib = baseCategories.indexOf(b);
